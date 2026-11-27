@@ -88,7 +88,7 @@ Asistente usado: Asistente de código IA en el IDE (chat y generación de códig
 - **Decisión:** Aceptada
 - **Por qué:** Los docstrings describen con precisión qué hace cada función, sus parámetros, su valor de retorno y las excepciones reales (`PermissionError`, `TypeError`, `ValueError`), y el `README.md` cubre las 8 secciones con comandos probados.
 - **Verificación:** Comparé cada docstring contra la implementación real en `app/citas/agendamiento.py` y ejecuté los comandos de instalación, ejecución y pruebas del `README.md` verificando su funcionamiento.
-- **Commit relacionado:** `revision_y_readme_s6`
+- **Commit relacionado:** `66571d2`
 
 ## Resumen acumulado (Semanas 5 y 6)
 
