@@ -1,68 +1,92 @@
 # App de Agendamiento de Citas — Barbería Estilo & Navaja
 
-Proyecto final del **Seminario Inteligencia Artificial Aplicada al Ciclo de Vida del Software** (Ingeniería de Software, FET, Neiva).  
-Autor: **Juan Esteban Collazos**
+Sistema web de agendamiento de citas para una barbería pequeña con 3 barberos en Neiva, diseñado para eliminar los cruces de horarios ocasionados por reservas manuales en WhatsApp y cuaderno físico.
 
-## Funcionalidad de la semana 5
+---
 
-### Historia de usuario seleccionada (Semana 3)
-* **Identificador:** `HU-01` (Prioridad: **Must**)
-* **Historia:** Como cliente, quiero agendar una cita seleccionando servicio, barbero, fecha y hora para asegurar mi turno sin tener que esperar. *(Necesidades de origen: N-01, N-03)*
-* **Criterios de aceptación:**
-  * **Escenario 1 (éxito):** Dado que el barbero «Carlos Ruiz» atiende el sábado 28 de noviembre de 2026 a las 15:00 y el servicio «Corte clásico» dura 30 minutos sin citas previas en ese lapso, cuando el cliente «Mateo López» confirma la reserva para las 15:00, entonces el sistema registra la cita de 15:00 a 15:30 y muestra la confirmación con fecha, hora y barbero.
-  * **Escenario 2 (error):** Dado que el barbero «Carlos Ruiz» ya tiene una cita de 15:00 a 15:30 el sábado 28 de noviembre de 2026, cuando otro cliente intenta agendar con «Carlos Ruiz» a las 15:15, entonces el sistema rechaza la reserva y muestra el mensaje de que el barbero no está disponible en ese horario.
+## 1. Qué es
 
-### Contrato de la función principal
-* **Módulo:** `app/citas/agendamiento.py`
-* **Firma:**
-```python
-def agendar_cita(
-    cliente_id: int,
-    barbero_id: int,
-    servicio_id: int,
-    fecha_hora_inicio: datetime,
-    duracion_min: int,
-    citas_existentes: list[dict],
-) -> dict:
-```
-* **Qué recibe:**
-  * `cliente_id` (`int`): identificador positivo del cliente que solicita la reserva.
-  * `barbero_id` (`int`): identificador positivo del barbero seleccionado.
-  * `servicio_id` (`int`): identificador positivo del servicio elegido.
-  * `fecha_hora_inicio` (`datetime`): fecha y hora de inicio solicitada (hora local sin zona horaria).
-  * `duracion_min` (`int`): duración del servicio en minutos (`> 0`).
-  * `citas_existentes` (`list[dict]`): lista de citas registradas; cada diccionario contiene `barbero_id` (`int`), `fecha_hora_inicio` (`datetime`), `fecha_hora_fin` (`datetime`) y `estado` (`str`, p. ej. `"activa"` o `"cancelada"`).
-* **Qué devuelve:**
-  * `dict`: representación de la nueva cita confirmada con las claves `cliente_id`, `barbero_id`, `servicio_id`, `fecha_hora_inicio`, `fecha_hora_fin` y `estado` (`"activa"`).
-* **Supuestos y casos límite:**
-  * Horario comercial de atención: **lunes a sábado, de 09:00 a 19:00** (domingos cerrado, `weekday() == 6`).
-  * Una cita que termina exactamente a las `19:00` es válida (caso límite superior).
-  * Dos citas del mismo barbero son adyacentes y válidas si una termina exactamente cuando empieza la siguiente (`fin_existente == inicio_nueva` o `fin_nueva == inicio_existente`).
-  * Las citas con `estado != "activa"` (por ejemplo `"cancelada"`) no bloquean el horario.
-  * Solo se usan módulos de la librería estándar de Python (`datetime`).
-* **Excepciones (`ValueError`):**
-  * Si `duracion_min <= 0` o algún identificador (`cliente_id`, `barbero_id`, `servicio_id`) es `<= 0`.
-  * Si la fecha cae en domingo o la cita inicia antes de las `09:00` o termina después de las `19:00` (o cruza de día).
-  * Si existe solapamiento horario con una cita `"activa"` del mismo barbero (`inicio_nueva < fin_existente and fin_nueva > inicio_existente`).
+Aplicación modular en Python que implementa el núcleo de reservas de citas (`HU-01`) bajo una arquitectura de monolito modular (`ADR-001`). Permite validar disponibilidad por barbero, verificar el horario comercial de atención (lunes a sábado de 09:00 a 19:00), impedir el 100 % de solapamientos entre citas activas y controlar los roles autorizados para agendar.
 
-### Ejemplos de entrada y salida
+## 2. Requisitos
 
-1. **Reserva válida en horario libre (caso normal):**
-   * **Entrada:** `cliente_id=5, barbero_id=2, servicio_id=1, fecha_hora_inicio=datetime(2026, 11, 28, 15, 0), duracion_min=30, citas_existentes=[]`
-   * **Salida:** `{"cliente_id": 5, "barbero_id": 2, "servicio_id": 1, "fecha_hora_inicio": datetime(2026, 11, 28, 15, 0), "fecha_hora_fin": datetime(2026, 11, 28, 15, 30), "estado": "activa"}`
+* **Python:** `3.10` o superior.
+* **Dependencias de ejecución:** Ninguna externa (usa únicamente la librería estándar `datetime`).
+* **Dependencias de desarrollo y calidad (opcionales, en `requirements.txt`):**
+  * `ruff==0.7.4` (linter de estilo, errores y seguridad).
+  * `pip-audit==2.7.3` (auditoría de vulnerabilidades en dependencias).
 
-2. **Reserva contigua exactamente al finalizar otra cita (caso límite):**
-   * **Entrada:** Cita existente del barbero `2` de `15:00` a `15:30`; nueva solicitud para barbero `2` a las `15:30` con `duracion_min=30`.
-   * **Salida:** Diccionario de cita confirmada con `fecha_hora_inicio=datetime(2026, 11, 28, 15, 30)` y `fecha_hora_fin=datetime(2026, 11, 28, 16, 0)`.
+## 3. Instalación
 
-3. **Solapamiento parcial con cita activa del mismo barbero (caso de error):**
-   * **Entrada:** Cita existente del barbero `2` de `15:00` a `15:30` (`estado="activa"`); nueva solicitud para barbero `2` a las `15:15` con `duracion_min=30`.
-   * **Salida:** Lanza `ValueError("El barbero no está disponible en ese horario")`.
+Clona o descomprime el repositorio en una carpeta limpia y prepara el entorno virtual:
 
-### Cómo ejecutar las pruebas
-Desde la raíz del repositorio, ejecuta con `pytest` o con el ejecutor estándar `unittest`:
 ```bash
-pytest -v
-# o sin dependencias externas:
+python -m venv .venv
+# En Linux / macOS:
+source .venv/bin/activate
+# En Windows (PowerShell):
+# .venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+## 4. Ejecución
+
+Puedes invocar la función principal `agendar_cita` desde Python o verificar el flujo de reserva directamente desde la raíz del proyecto:
+
+```bash
+python -c "from datetime import datetime; from app.citas.agendamiento import agendar_cita; print(agendar_cita(5, 2, 1, datetime(2026, 11, 28, 15, 0), 30, []))"
+```
+
+### Contrato de `agendar_cita` (`HU-01`)
+* **Firma:** `agendar_cita(cliente_id: int, barbero_id: int, servicio_id: int, fecha_hora_inicio: datetime, duracion_min: int, citas_existentes: list[dict], rol_actor: str = "cliente") -> dict`
+* **Entradas:** identificadores positivos (`int`), fecha y hora local (`datetime` naive), duración en minutos (`> 0`), lista de citas existentes y rol del actor (`"cliente"` o `"admin"`).
+* **Salida:** diccionario con `cliente_id`, `barbero_id`, `servicio_id`, `fecha_hora_inicio`, `fecha_hora_fin` y `estado="activa"`.
+* **Errores:** `PermissionError` si el rol no está autorizado; `TypeError` si algún tipo es inválido; `ValueError` si hay valores `<= 0`, domingo, fuera de `09:00–19:00` o cruce con una cita activa del mismo barbero.
+
+## 5. Pruebas
+
+Ejecuta toda la suite de pruebas (funcionales, casos límite y pruebas de seguridad/abuso) con un solo comando:
+
+```bash
 python -m unittest discover -s tests -v
 ```
+
+Para ejecutar el linter con reglas de estilo y seguridad:
+
+```bash
+ruff check .
+```
+
+## 6. Estructura
+
+```text
+Collazos_JuanEsteban_S6_Proyecto/
+├── app/
+│   ├── __init__.py
+│   └── citas/
+│       ├── __init__.py
+│       └── agendamiento.py          # Lógica principal, validaciones y docstrings (HU-01)
+├── tests/
+│   ├── __init__.py
+│   ├── test_agendamiento.py         # Pruebas funcionales y de borde (Semana 5)
+│   └── test_seguridad_agendamiento.py # Pruebas de abuso de roles y tipos (Semana 6)
+├── .env.example                     # Plantilla de variables de entorno sin secretos
+├── .gitignore                       # Exclusión de .env, cachés y entornos virtuales
+├── pyproject.toml                   # Configuración de Ruff (reglas E, F, B, S)
+├── requirements.txt                 # Dependencias con versión fijada
+├── revision_seguridad.md            # Informe de revisión de código y seguridad (Semana 6)
+├── bitacora_ia.md                   # Bitácora de decisiones y prompts con IA (Semanas 5 y 6)
+└── README.md                        # Documentación general del proyecto
+```
+
+## 7. Uso de IA
+
+Durante las Semanas 5 y 6 se utilizó un asistente de código con IA para generar borradores de implementación, refactorizar validaciones, ejecutar una segunda revisión de seguridad y redactar docstrings. Todas las sugerencias fueron verificadas contra el contrato de `HU-01`, el `ADR-001` y la suite de 9 pruebas automatizadas; se descartaron propuestas de sobreingeniería (como SQLite acoplado o un ORM) y se corrigieron hallazgos reales de control de acceso y validación de tipos (`bool` vs `int` y `tzinfo`). El detalle completo de cada intervención está registrado en `bitacora_ia.md` y `revision_seguridad.md`.
+
+## 8. Autor y licencia
+
+* **Autor:** Juan Esteban Collazos — Ingeniería de Software, Fundación Escuela Tecnológica de Neiva (FET).
+* **Curso:** Seminario Inteligencia Artificial Aplicada al Ciclo de Vida del Software (2026).
+* **Licencia:** Uso académico / MIT.
