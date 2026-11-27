@@ -1,0 +1,20 @@
+# Entorno y secretos
+.env
+.env.*
+*.pem
+*.key
+
+# Python y pruebas
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+venv/
+.venv/
+
+# IDE y sistema
+.vscode/
+.idea/
+.DS_Store
