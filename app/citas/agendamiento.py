@@ -1,6 +1,36 @@
 """Módulo de agendamiento de citas para la barbería (HU-01)."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
+
+HORA_APERTURA = time(9, 0)
+HORA_CIERRE = time(19, 0)
+DIA_DOMINGO = 6
+ESTADO_ACTIVA = "activa"
+
+
+def _validar_horario_laboral(inicio: datetime, fin: datetime) -> None:
+    """Verifica que el rango [inicio, fin] esté dentro de lunes a sábado de 09:00 a 19:00."""
+    if inicio.weekday() == DIA_DOMINGO:
+        raise ValueError("La barbería no atiende los domingos")
+    if inicio.date() != fin.date():
+        raise ValueError("La cita no puede cruzar de día")
+    if inicio.time() < HORA_APERTURA or fin.time() > HORA_CIERRE:
+        raise ValueError("La cita está fuera del horario de atención (09:00 a 19:00)")
+
+
+def _existe_solapamiento(
+    barbero_id: int,
+    inicio: datetime,
+    fin: datetime,
+    citas_existentes: list[dict],
+) -> bool:
+    """Retorna True si existe una cita activa del mismo barbero que se cruce con [inicio, fin]."""
+    for cita in citas_existentes:
+        if cita.get("barbero_id") != barbero_id or cita.get("estado") != ESTADO_ACTIVA:
+            continue
+        if inicio < cita["fecha_hora_fin"] and fin > cita["fecha_hora_inicio"]:
+            return True
+    return False
 
 
 def agendar_cita(
@@ -11,27 +41,17 @@ def agendar_cita(
     duracion_min: int,
     citas_existentes: list[dict],
 ) -> dict:
-    """Agenda una cita validando horario laboral y cruces del barbero."""
+    """Agenda una cita validando parámetros, horario comercial y cruces del barbero."""
     if cliente_id <= 0 or barbero_id <= 0 or servicio_id <= 0:
         raise ValueError("Los identificadores deben ser enteros positivos")
     if duracion_min <= 0:
         raise ValueError("La duración del servicio debe ser mayor a cero")
 
     fecha_hora_fin = fecha_hora_inicio + timedelta(minutes=duracion_min)
+    _validar_horario_laboral(fecha_hora_inicio, fecha_hora_fin)
 
-    if fecha_hora_inicio.weekday() == 6:
-        raise ValueError("La barbería no atiende los domingos")
-    if fecha_hora_inicio.date() != fecha_hora_fin.date():
-        raise ValueError("La cita no puede cruzar de día")
-    if fecha_hora_inicio.hour < 9 or (
-        fecha_hora_fin.hour > 19 or (fecha_hora_fin.hour == 19 and fecha_hora_fin.minute > 0)
-    ):
-        raise ValueError("La cita está fuera del horario de atención (09:00 a 19:00)")
-
-    for c in citas_existentes:
-        if c.get("barbero_id") == barbero_id and c.get("estado") == "activa":
-            if fecha_hora_inicio < c["fecha_hora_fin"] and fecha_hora_fin > c["fecha_hora_inicio"]:
-                raise ValueError("El barbero no está disponible en ese horario")
+    if _existe_solapamiento(barbero_id, fecha_hora_inicio, fecha_hora_fin, citas_existentes):
+        raise ValueError("El barbero no está disponible en ese horario")
 
     return {
         "cliente_id": cliente_id,
@@ -39,5 +59,5 @@ def agendar_cita(
         "servicio_id": servicio_id,
         "fecha_hora_inicio": fecha_hora_inicio,
         "fecha_hora_fin": fecha_hora_fin,
-        "estado": "activa",
+        "estado": ESTADO_ACTIVA,
     }
