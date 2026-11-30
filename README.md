@@ -59,7 +59,13 @@ Para ejecutar el linter con reglas de estilo y seguridad:
 ruff check .
 ```
 
-## 6. Estructura
+## 6. Estado del proyecto
+
+Entrega final del seminario. Implementado: núcleo de dominio de `HU-01` (agendar cita sin cruces, horario lunes a sábado 09:00-19:00, control de rol). Diseñado pero pendiente: persistencia en PostgreSQL, API, interfaz web, auditoría (`HU-09`), Dockerfile y pipeline de integración continua. Detalle en [`docs/informe_final.md`](docs/informe_final.md) (sección 5).
+
+Última ejecución de pruebas (2026-11-30): `python -m unittest discover -s tests -v` → 9 pruebas, OK.
+
+## 7. Estructura
 
 ```text
 Collazos_JuanEsteban_S6_Proyecto/
@@ -76,16 +82,17 @@ Collazos_JuanEsteban_S6_Proyecto/
 ├── .gitignore                       # Exclusión de .env, cachés y entornos virtuales
 ├── pyproject.toml                   # Configuración de Ruff (reglas E, F, B, S)
 ├── requirements.txt                 # Dependencias con versión fijada
+├── docs/                            # Informe final, diapositivas, propuesta, banco de prompts y diseño (ADR-001)
 ├── revision_seguridad.md            # Informe de revisión de código y seguridad (Semana 6)
 ├── bitacora_ia.md                   # Bitácora de decisiones y prompts con IA (Semanas 5 y 6)
 └── README.md                        # Documentación general del proyecto
 ```
 
-## 7. Uso de IA
+## 8. Uso de IA
 
 Durante las Semanas 5 y 6 se utilizó un asistente de código con IA para generar borradores de implementación, refactorizar validaciones, ejecutar una segunda revisión de seguridad y redactar docstrings. Todas las sugerencias fueron verificadas contra el contrato de `HU-01`, el `ADR-001` y la suite de 9 pruebas automatizadas; se descartaron propuestas de sobreingeniería (como SQLite acoplado o un ORM) y se corrigieron hallazgos reales de control de acceso y validación de tipos (`bool` vs `int` y `tzinfo`). El detalle completo de cada intervención está registrado en `bitacora_ia.md` y `revision_seguridad.md`.
 
-## 8. Autor y licencia
+## 9. Autor y licencia
 
 * **Autor:** Juan Esteban Collazos — Ingeniería de Software, Fundación Escuela Tecnológica de Neiva (FET).
 * **Curso:** Seminario Inteligencia Artificial Aplicada al Ciclo de Vida del Software (2026).
